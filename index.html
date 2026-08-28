@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6cd65" />
+    <title>Willowwake Island</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="scene-fade" class="scene-fade" aria-hidden="true"></div>
+    <section id="start-screen" class="overlay">
+      <div class="start-card"><p class="eyebrow">A SMALL PLACE TO UNWIND</p><h1>Willowwake<br />Island</h1><p>천천히 걷고, 작은 일을 하며,<br />오늘의 섬을 만나세요.</p><button id="start-button">섬으로 들어가기 <span>↗</span></button></div>
+    </section>
+    <div id="hud" class="hidden">
+      <header class="island-mark"><span class="mark-leaf">✦</span><div><b>WILLOWWAKE</b><small>COZY ISLAND LIFE</small></div></header>
+      <div id="time-hud" class="time-hud"><button id="time-toggle-btn" class="time-toggle-btn" title="Click or press T to toggle time"><span id="time-text">09:00 AM ☀️</span></button><button id="weather-toggle-btn" class="weather-toggle-btn" title="Click or press Y to toggle weather"><span id="weather-text">Clear ☀️</span></button></div>
+      <section class="inventory"><div><i>♢</i><span>WOOD</span><b id="wood-count">00</b></div><div><i>●</i><span>FRUIT</span><b id="fruit-count">00</b></div><div><i>⌁</i><span>FISH</span><b id="fish-count">00</b></div><div><i>🎋</i><span>BAMBOO</span><b id="bamboo-count">00</b></div></section>
+      <div id="prompt" class="prompt hidden"><kbd>E</kbd><span>Interact</span></div>
+      <div id="feedback" class="feedback"></div>
+      <div id="food-buff" class="food-buff hidden"></div>
+      <section id="inventory-panel" class="inventory-panel hidden" aria-label="가방"><header><span>가방</span><kbd>TAB</kbd></header><div id="inventory-grid" class="inventory-grid"></div></section>
+      <section id="cooking-panel" class="cooking-panel hidden" aria-label="Home Kitchen"><header><span>🍲 HOME KITCHEN</span><kbd>ESC</kbd></header><p class="kitchen-note">오늘 잡은 물고기로, 작은 한 끼를 만들어요.</p><div id="cooking-recipes"></div><div id="cooking-choice" class="cooking-choice"><p>Choose a recipe to begin.</p></div></section>
+      <nav id="tool-hud" class="tool-hud"><button data-tool="hands"><kbd>1</kbd><span>HANDS</span></button><button data-tool="axe"><kbd>2</kbd><span>AXE</span></button><button data-tool="rod"><kbd>3</kbd><span>FISHING ROD</span></button><button id="craft-open-btn" class="craft-open-btn"><kbd>C</kbd><span>DIY CRAFT 🔨</span></button></nav>
+      <div id="player-hud" class="player-hud"><span class="hud-title">✦ Lumo 동작</span><div class="player-btns"><button data-player-action="wave"><kbd>4</kbd> 👋 인사</button><button data-player-action="sit"><kbd>5</kbd> 🪑 앉기</button><button data-player-action="think"><kbd>6</kbd> 🤔 생각</button><button data-player-action="surprise"><kbd>7</kbd> ❗ 놀람</button><button data-player-action="sing"><kbd>8</kbd> 🎶 노래</button><button data-player-action="coffee"><kbd>9</kbd> ☕ 커피</button></div></div>
+      <div id="marshal-hud" class="marshal-hud"><span class="marshal-title">✦ Miro 동작 미리보기</span><div class="marshal-btns"><button data-marshal-action="sing">🎶 노래하기</button><button data-marshal-action="smug_pose">✨ 포즈</button><button data-marshal-action="coffee">☕ 휴식</button><button data-marshal-action="think">🤔 생각</button><button data-marshal-action="wave">👋 인사</button><button data-marshal-action="sit">🪑 앉기</button><button data-marshal-action="surprise">❗ 놀람</button></div></div>
+      <nav class="move-pad" aria-label="이동 조작"><button data-move="w" aria-label="앞으로">▲</button><button data-move="a" aria-label="왼쪽">◀</button><button data-move="s" aria-label="뒤로">▼</button><button data-move="d" aria-label="오른쪽">▶</button><button data-move=" " class="jump-button" aria-label="점프">JUMP</button></nav>
+      <aside class="help"><span>MOVE <b>WASD</b></span><span>JUMP <b>SPACE</b></span><span>UNSTUCK <b>R</b></span><span>INTERACT <b>E</b></span><span>CRAFT <b>C</b></span><span>TOOLS <b>1 / 2 / 3</b></span><span>EMOTES <b>4 ~ 9</b></span></aside>
+      <section id="crafting-panel" class="crafting-panel hidden" aria-label="가구 제작대">
+        <header><span>🔨 대나무 가구 DIY 제작대</span><button id="craft-close-btn" class="panel-close" type="button" aria-label="제작 창 닫기">× <kbd>ESC</kbd></button></header>
+        <div class="crafting-recipes">
+          <div class="recipe-card" data-recipe="bamboo_bed">
+            <div class="recipe-icon">🛏️</div>
+            <div class="recipe-info">
+              <b>대나무 침대 (Bamboo Bed)</b>
+              <p>편안하게 누워 쉴 수 있는 대나무 침대</p>
+              <span class="recipe-cost">🎋 대나무 x3 · ♢ 목재 x2</span>
+            </div>
+            <button class="craft-btn" data-craft="bamboo_bed">제작 🔨</button>
+          </div>
+          <div class="recipe-card" data-recipe="bamboo_sofa">
+            <div class="recipe-icon">🛋️</div>
+            <div class="recipe-info">
+              <b>대나무 소파 (Bamboo Sofa)</b>
+              <p>동물 친구들과 함께 앉는 아늑한 소파</p>
+              <span class="recipe-cost">🎋 대나무 x2 · ♢ 목재 x1</span>
+            </div>
+            <button class="craft-btn" data-craft="bamboo_sofa">제작 🔨</button>
+          </div>
+          <div class="recipe-card" data-recipe="bamboo_lamp">
+            <div class="recipe-icon">🎋</div>
+            <div class="recipe-info">
+              <b>죽순 조명 (Bamboo Lamp)</b>
+              <p>은은하게 주변을 밝히는 죽순 모양 조명</p>
+              <span class="recipe-cost">🎋 대나무 x2 · ● 과일 x1</span>
+            </div>
+            <button class="craft-btn" data-craft="bamboo_lamp">제작 🔨</button>
+          </div>
+        </div>
+      </section>
+      <section id="dialogue" class="dialogue hidden"><div id="portrait" class="portrait"></div><div><small id="speaker">MORU</small><p id="dialogue-text"></p><button id="next-dialogue">계속 <kbd>E</kbd></button></div></section>
+      <div id="debug" class="debug hidden"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
