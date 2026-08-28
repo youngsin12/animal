@@ -1,0 +1,2 @@
+import * as THREE from 'three';
+export function createEnvironment(scene){const clouds=[];const cloudMat=new THREE.MeshLambertMaterial({color:0xfffcf0});for(let i=0;i<5;i++){const group=new THREE.Group();for(let j=0;j<3;j++){const cloud=new THREE.Mesh(new THREE.SphereGeometry(2+j*.4,10,8),cloudMat);cloud.position.set(j*1.6,Math.sin(j)*.35,0);group.add(cloud)}group.position.set(-48+i*24,18+i%2*5,-35-i*9);scene.add(group);clouds.push(group)}return {update(dt){clouds.forEach((c,i)=>{c.position.x+=dt*(.25+i*.04);if(c.position.x>60)c.position.x=-60;});}}}

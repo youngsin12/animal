@@ -1,0 +1,2 @@
+import * as THREE from 'three';
+export class Water { constructor(){this.material=new THREE.MeshStandardMaterial({color:0x63c9d7,roughness:.35,metalness:.05,transparent:true,opacity:.92});this.time=0;this.meshes=[];} add(scene,geometry,position){const m=new THREE.Mesh(geometry,this.material);m.position.copy(position);m.receiveShadow=true;scene.add(m);this.meshes.push(m);return m;} update(dt){this.time+=dt;this.material.color.setHSL(.52,.56,.58+Math.sin(this.time*.8)*.025);} }
