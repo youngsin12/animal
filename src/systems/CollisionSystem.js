@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 export class CollisionSystem {
   constructor(){this.obstacles=[];}
-  add(position,radius,options={}){this.obstacles.push({position,radius,...options});}
+  add(position,radius,options={}){const obstacle={position,radius,active:true,...options};this.obstacles.push(obstacle);return obstacle;}
   canMove(position,radius,ignore=[],jumpHeight=0){
     return !this.obstacles.some(o => {
-      if (ignore.includes(o)) return false;
+      if (o.active===false||ignore.includes(o)) return false;
       if (o.passThrough) return false;
       if (o.jumpable && jumpHeight >= (o.jumpClearance ?? .6)) return false;
       const dx = position.x - o.position.x;
@@ -21,7 +21,7 @@ export class CollisionSystem {
     for(let pass=0;pass<3;pass++){
       let moved=false;
       for(const obstacle of this.obstacles){
-        if(obstacle.passThrough)continue;
+        if(obstacle.active===false||obstacle.passThrough)continue;
         if(obstacle.jumpable&&jumpHeight>=(obstacle.jumpClearance??.6))continue;
         const dx=corrected.x-obstacle.position.x, dz=corrected.z-obstacle.position.z;
         const min=radius+obstacle.radius, dist=Math.hypot(dx,dz);

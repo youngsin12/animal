@@ -1,65 +1,142 @@
 import * as THREE from 'three';
 import { npcChatter } from '../data/npcChatter.js';
 
-const AMBIENT_STATE = 'AMBIENT_TALK';
-const LOOKING_STATES = new Set(['IDLE', 'LOOK_AROUND']);
+const APPROACH = 'AMBIENT_APPROACH';
+const TALK = 'AMBIENT_TALK';
+const AVAILABLE = new Set(['IDLE', 'LOOK_AROUND']);
 
-function bubbleTexture(text) {
-  const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 112;
-  const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fffbed'; ctx.strokeStyle = '#e6bf7b'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.roundRect(8, 8, 304, 78, 22); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#315b54'; ctx.font = '700 22px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+function makeTexture(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 384; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fffbed'; ctx.strokeStyle = '#e6bf7b'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.roundRect(8, 8, 368, 92, 24); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#315b54'; ctx.font = '700 22px Nunito, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const lines = []; let line = '';
-  for (const word of text.split(' ')) { const next = `${line} ${word}`.trim(); if (ctx.measureText(next).width > 260) { lines.push(line); line = word; } else line = next; }
-  lines.push(line); lines.slice(0, 2).forEach((value, index) => ctx.fillText(value, 160, 39 + index * 25));
+  for (const word of text.split(' ')) {
+    const next = `${line} ${word}`.trim();
+    if (line && ctx.measureText(next).width > 330) { lines.push(line); line = word; } else line = next;
+  }
+  lines.push(line);
+  lines.slice(0, 2).forEach((value, i) => ctx.fillText(value, 192, 40 + i * 28));
   return new THREE.CanvasTexture(canvas);
 }
-function makeBubble(text) { const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture(text), transparent: true, depthWrite: false })); sprite.position.y = 3.15; sprite.scale.set(2.3, .81, 1); return sprite; }
-function disposeBubble(sprite) { sprite.removeFromParent(); sprite.material.map?.dispose(); sprite.material.dispose(); }
+
+function makeBubble() {
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+  sprite.position.y = 3.2; sprite.scale.set(2.8, .93, 1); sprite.visible = false;
+  return sprite;
+}
+
+function setText(sprite, text) {
+  sprite.material.map?.dispose();
+  sprite.material.map = makeTexture(text);
+  sprite.material.needsUpdate = true;
+}
+
+function dispose(sprite) {
+  sprite.removeFromParent(); sprite.material.map?.dispose(); sprite.material.dispose();
+}
 
 export class NpcConversationSystem {
-  constructor(game) { this.game = game; this.active = null; this.cooldowns = new Map(); this.checkTimer = 4 + Math.random() * 3; }
-  pairKey(a, b) { return [a.name, b.name].sort().join(':'); }
-  isEligible(npc) { return Boolean(npc?.active !== false && !npc.previewActive && LOOKING_STATES.has(npc.state)); }
-  findPair() {
-    const npcs = this.game.villagers;
-    for (let a = 0; a < npcs.length; a++) for (let b = a + 1; b < npcs.length; b++) {
-      const first = npcs[a], second = npcs[b], key = this.pairKey(first, second);
-      if (this.cooldowns.get(key) > performance.now() || !this.isEligible(first) || !this.isEligible(second)) continue;
-      if (first.position.distanceToSquared(second.position) < 25) return { first, second, key };
-    }
-    return null;
+  constructor(game) {
+    this.game = game; this.active = null; this.cooldowns = new Map(); this.checkTimer = 2.5;
   }
-  start(pair) {
-    if (this.active || !pair || !this.isEligible(pair.first) || !this.isEligible(pair.second)) return false;
-    const matching = npcChatter.find(row => (row[0] === pair.first.name && row[1] === pair.second.name) || (row[1] === pair.first.name && row[0] === pair.second.name));
-    const messages = matching ? [matching[0] === pair.first.name ? matching[2] : matching[3], matching[0] === pair.first.name ? matching[3] : matching[2]] : ['좋은 날이네.', '응, 천천히 걸어 보자.'];
-    const bubbleA = makeBubble(messages[0]), bubbleB = makeBubble(messages[1]); bubbleB.visible = false;
-    pair.first.group.add(bubbleA); pair.second.group.add(bubbleB);
-    for (const npc of [pair.first, pair.second]) { npc.state = AMBIENT_STATE; npc.wait = 6; npc.target?.copy(npc.position); }
-    this.active = { ...pair, bubbleA, bubbleB, time: 0, duration: 4.2 };
+
+  key(a, b) { return [a.name, b.name].sort().join(':'); }
+  eligible(npc) { return Boolean(npc?.active !== false && !npc.previewActive && AVAILABLE.has(npc.state)); }
+
+  findPair() {
+    const candidates = [];
+    for (const [firstName, secondName, lines] of npcChatter) {
+      const first = this.game.villagers.find(npc => npc.name === firstName);
+      const second = this.game.villagers.find(npc => npc.name === secondName);
+      if (!this.eligible(first) || !this.eligible(second)) continue;
+      const key = this.key(first, second);
+      if ((this.cooldowns.get(key) ?? 0) > performance.now()) continue;
+      const distance = first.position.distanceTo(second.position);
+      const midpoint = first.position.clone().add(second.position).multiplyScalar(.5);
+      if (distance <= 18 && this.game.island.isNpcSafe(midpoint)) candidates.push({ first, second, lines, key, distance });
+    }
+    candidates.sort((a, b) => a.distance - b.distance);
+    return candidates[Math.floor(Math.random() * Math.min(3, candidates.length))] ?? null;
+  }
+
+  begin(pair) {
+    if (!pair) return false;
+    const midpoint = pair.first.position.clone().add(pair.second.position).multiplyScalar(.5);
+    const direction = pair.second.position.clone().sub(pair.first.position).setY(0).normalize();
+    Object.assign(pair, {
+      phase: 'approach', time: 0, turn: -1,
+      firstSpot: midpoint.clone().addScaledVector(direction, -1.05),
+      secondSpot: midpoint.clone().addScaledVector(direction, 1.05),
+      bubbleA: makeBubble(), bubbleB: makeBubble()
+    });
+    pair.first.group.add(pair.bubbleA); pair.second.group.add(pair.bubbleB);
+    for (const npc of [pair.first, pair.second]) {
+      npc.state = APPROACH; npc.wait = 30;
+      if (npc.bubble) npc.bubble.visible = false;
+    }
+    this.active = pair;
     return true;
   }
-  finish(reason = 'complete') {
-    const talk = this.active; if (!talk) return;
-    disposeBubble(talk.bubbleA); disposeBubble(talk.bubbleB);
-    for (const npc of [talk.first, talk.second]) if (npc.state === AMBIENT_STATE) { npc.state = 'IDLE'; npc.wait = 1.5 + Math.random() * 2; }
-    this.cooldowns.set(talk.key, performance.now() + (reason === 'complete' ? 12000 : 7000));
-    this.active = null;
+
+  move(npc, target, dt) {
+    const delta = target.clone().sub(npc.position).setY(0);
+    if (delta.lengthSq() < .04) return true;
+    delta.normalize();
+    const next = npc.position.clone().addScaledVector(delta, dt * .9);
+    if (!this.game.island.isNpcSafe(next)) return false;
+    npc.position.copy(next);
+    npc.group.rotation.y = THREE.MathUtils.lerp(npc.group.rotation.y, Math.atan2(delta.x, delta.z), Math.min(1, dt * 7));
+    return false;
   }
+
+  showTurn(index) {
+    const talk = this.active; const first = index % 2 === 0;
+    talk.turn = index; talk.bubbleA.visible = first; talk.bubbleB.visible = !first;
+    setText(first ? talk.bubbleA : talk.bubbleB, talk.lines[index]);
+  }
+
+  startTalking() {
+    this.active.phase = 'talk'; this.active.time = 0;
+    for (const npc of [this.active.first, this.active.second]) { npc.state = TALK; npc.wait = 30; }
+    this.showTurn(0);
+  }
+
+  finish(interrupted = false) {
+    const talk = this.active; if (!talk) return;
+    dispose(talk.bubbleA); dispose(talk.bubbleB);
+    for (const npc of [talk.first, talk.second]) {
+      if (npc.state === TALK || npc.state === APPROACH) { npc.state = 'IDLE'; npc.wait = 2 + Math.random() * 2; }
+    }
+    this.cooldowns.set(talk.key, performance.now() + (interrupted ? 10000 : 30000));
+    this.active = null; this.checkTimer = interrupted ? 6 : 12 + Math.random() * 8;
+  }
+
   update(dt) {
-    const paused = this.game.interiorOpen || this.game.dialogue.active || this.game.miroPreview?.active;
-    if (paused) { this.finish('interrupted'); return; }
-    if (this.active) {
-      const { first, second, bubbleA, bubbleB } = this.active;
-      if (!first.active || !second.active || first.state === 'TALK' || second.state === 'TALK' || first.previewActive || second.previewActive) { this.finish('interrupted'); return; }
-      // Keep autonomous movement systems from taking this pair back over while talking.
-      first.state = AMBIENT_STATE; second.state = AMBIENT_STATE; first.wait = Math.max(first.wait ?? 0, 5); second.wait = Math.max(second.wait ?? 0, 5);
-      first.group.lookAt(second.position.x, first.position.y, second.position.z); second.group.lookAt(first.position.x, second.position.y, second.position.z);
-      this.active.time += dt; if (this.active.time > 1.85) { bubbleA.visible = false; bubbleB.visible = true; }
-      if (this.active.time >= this.active.duration) this.finish();
+    if (this.game.interiorOpen || this.game.dialogue.active || this.game.miroPreview?.active) { this.finish(true); return; }
+    if (!this.active) {
+      this.checkTimer -= dt;
+      if (this.checkTimer <= 0 && !this.begin(this.findPair())) this.checkTimer = 4;
       return;
     }
-    this.checkTimer -= dt;
-    if (this.checkTimer <= 0) { this.checkTimer = 5 + Math.random() * 4; this.start(this.findPair()); }
+    const talk = this.active;
+    if (!talk.first.active || !talk.second.active || talk.first.previewActive || talk.second.previewActive) { this.finish(true); return; }
+    talk.time += dt;
+    if (talk.phase === 'approach') {
+      talk.first.state = APPROACH; talk.second.state = APPROACH;
+      const readyA = this.move(talk.first, talk.firstSpot, dt);
+      const readyB = this.move(talk.second, talk.secondSpot, dt);
+      if (readyA && readyB) this.startTalking(); else if (talk.time > 16) this.finish(true);
+      return;
+    }
+    talk.first.state = TALK; talk.second.state = TALK;
+    talk.first.group.lookAt(talk.second.position.x, talk.first.position.y, talk.second.position.z);
+    talk.second.group.lookAt(talk.first.position.x, talk.second.position.y, talk.first.position.z);
+    const nextTurn = Math.floor(talk.time / 2.15);
+    if (nextTurn !== talk.turn && nextTurn < talk.lines.length) this.showTurn(nextTurn);
+    if (talk.time >= talk.lines.length * 2.15) this.finish();
   }
 }

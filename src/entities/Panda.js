@@ -127,7 +127,7 @@ export class Panda {
   }
 
   label() {
-    return `Talk to Panda (팬더)`;
+    return this.cooldown > 0 ? null : `Talk to ${this.name}`;
   }
 
   interact(player, game) {
@@ -207,6 +207,7 @@ export class Panda {
   }
 
   update(dt, game) {
+    if (this.cooldown > 0) this.cooldown -= dt;
     if (game.dialogue.active) {
       this.state = 'TALK';
       this.animate(dt);
@@ -216,13 +217,14 @@ export class Panda {
     if (this.state === 'TALK') {
       this.state = 'IDLE';
       this.wait = 1.5;
+      this.cooldown = 3.0;
     }
 
     this.wait -= dt;
     if (this.wait <= 0) {
       if (this.state === 'IDLE') {
-        if (Math.random() < .4) {
-          const randActions = ['smug_pose', 'wave', 'sit'];
+        if (Math.random() < .55) {
+          const randActions = ['sit', 'sit', 'wave', 'smug_pose'];
           this.playAction(randActions[Math.floor(Math.random() * randActions.length)], 4.0);
         } else {
           if (this.preferredSpots.length && Math.random() < .6) {
@@ -237,7 +239,7 @@ export class Panda {
         }
       } else {
         this.state = 'IDLE';
-        this.wait = 2 + Math.random() * 4;
+        this.wait = 5 + Math.random() * 6;
       }
     }
 
@@ -248,7 +250,7 @@ export class Panda {
         this.wait = 2 + Math.random() * 4;
       } else {
         d.normalize();
-        const next = this.position.clone().addScaledVector(d, dt * .75);
+        const next = this.position.clone().addScaledVector(d, dt * .48);
         if (game.island && !game.island.isNpcSafe(next)) { this.state = 'IDLE'; this.wait = 2; this.animate(dt); return; }
         this.position.copy(next);
         this.group.rotation.y = THREE.MathUtils.lerp(this.group.rotation.y, Math.atan2(d.x, d.z), dt * 6);

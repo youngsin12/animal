@@ -15,7 +15,7 @@ export class EnvironmentSystem {
     // Sky & Fog Setup
     this.skyColor = new THREE.Color(0x8dd5e3);
     this.scene.background = this.skyColor;
-    this.scene.fog = new THREE.Fog(0x8dd5e3, 62, 145);
+    this.scene.fog = new THREE.Fog(0x8dd5e3, 78, 190);
 
     // Sun & Moon Directional Lights
     this.sunLight = new THREE.DirectionalLight(0xffedbe, 3.3);
@@ -202,14 +202,14 @@ export class EnvironmentSystem {
     );
 
     if (this.isNight) {
-      // Deep Navy Night
-      targetSky.setHex(0x0d1b2a);
-      targetFog.setHex(0x0d1b2a);
-      sunColor.setHex(0x4b6584);
-      hemiSky.setHex(0x1b263b);
-      hemiGround.setHex(0x121a24);
-      sunIntensity = 1.4;
-      hemiIntensity = 0.8;
+      // Soft navy night: keep the nighttime mood without crushing shadow detail.
+      targetSky.setHex(0x14263b);
+      targetFog.setHex(0x14263b);
+      sunColor.setHex(0x607fa6);
+      hemiSky.setHex(0x263a58);
+      hemiGround.setHex(0x1a2735);
+      sunIntensity = 1.65;
+      hemiIntensity = 1.05;
       starOpacity = 0.95;
     } else if (this.isSunset) {
       // Golden Hour Sunset

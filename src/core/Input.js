@@ -1,8 +1,8 @@
 const CODE_TO_ACTION = {
-  KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyE: 'e', KeyR: 'r', KeyC: 'c', KeyT: 't', KeyY: 'y',
+  KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyE: 'e', KeyQ: 'q', KeyR: 'r', KeyC: 'c', KeyT: 't', KeyY: 'y',
   ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd',
   Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9',
-  ShiftLeft: 'shift', ShiftRight: 'shift', Escape: 'escape', Space: ' ', Tab: 'tab'
+  ShiftLeft: 'shift', ShiftRight: 'shift', Escape: 'escape', Enter: 'enter', NumpadEnter: 'enter', Space: ' ', Tab: 'tab'
 };
 
 const KOREAN_TO_ACTION = {
@@ -19,7 +19,7 @@ export class Input {
       const codeAction = CODE_TO_ACTION[event.code];
       if (codeAction) return codeAction;
       const keyLower = event.key ? event.key.toLowerCase() : '';
-      return KOREAN_TO_ACTION[event.key] ?? KOREAN_TO_ACTION[keyLower] ?? (['w', 'a', 's', 'd', 'e', 'c', 't', 'y', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'tab', 'escape', 'shift'].includes(keyLower) ? keyLower : null);
+      return KOREAN_TO_ACTION[event.key] ?? KOREAN_TO_ACTION[keyLower] ?? (['w', 'a', 's', 'd', 'q', 'e', 'c', 't', 'y', 'enter', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'tab', 'escape', 'shift'].includes(keyLower) ? keyLower : null);
     };
 
     const handleDown = event => {

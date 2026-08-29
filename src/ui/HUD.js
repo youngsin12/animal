@@ -94,7 +94,7 @@ export class HUD {
     this.data.fishLog[entry.name] = { count: (typeof old === 'number' ? old : old?.count ?? 0) + 1, rarity: entry.rarity };
     this.setData();
     this.pulseCounter('fish');
-    this.feedback(`CAUGHT: ${entry.name} · ${entry.rarity.toUpperCase()}`);
+    this.feedback(`${entry.name} +1 획득`);
   }
 
   addFood(id, n = 1) {

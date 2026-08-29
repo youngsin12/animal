@@ -12,6 +12,16 @@ export class PlacementSystem {
     this.ghostGroup = null;
     this.rotationY = 0;
     this.targetPos = new THREE.Vector3();
+    this.placed=[];
+    this.occupiedSeat=null;
+    this.controls = document.createElement('div');
+    this.controls.className = 'placement-controls hidden';
+    this.controls.innerHTML = '<b>가구 배치</b><span>WASD</span><button data-place-move="0,-1">↑</button><button data-place-move="-1,0">←</button><button data-place-move="1,0">→</button><button data-place-move="0,1">↓</button><button data-place-rotate>↻ 회전</button><button data-place-confirm>✓ 배치</button><button data-place-cancel>× 취소</button>';
+    document.querySelector('#hud')?.append(this.controls);
+    this.controls.querySelector('[data-place-rotate]')?.addEventListener('click',()=>this.rotatePlacement());
+    this.controls.querySelector('[data-place-confirm]')?.addEventListener('click',()=>this.confirmPlacement());
+    this.controls.querySelector('[data-place-cancel]')?.addEventListener('click',()=>this.cancelPlacement());
+    this.controls.querySelectorAll('[data-place-move]').forEach(button=>button.addEventListener('click',()=>{const [x,z]=button.dataset.placeMove.split(',').map(Number);this.nudgePlacement(x,z);}));
   }
 
   startPlacement(itemKey, recipe) {
@@ -30,6 +40,7 @@ export class PlacementSystem {
     this.ghostGroup = this.createFurnitureMesh(itemKey, true);
     this.ghostGroup.position.copy(this.targetPos);
     this.game.scene.add(this.ghostGroup);
+    this.controls.classList.remove('hidden');
 
     this.game.hud.feedback('Ghost Mode: WASD position · Q/E rotate · ENTER place · ESC cancel');
   }
@@ -40,6 +51,7 @@ export class PlacementSystem {
     this.ghostGroup = null;
     this.active = false;
     this.itemKey = null;
+    this.controls.classList.add('hidden');
     this.game.hud.feedback('Placement cancelled');
   }
 
@@ -49,6 +61,11 @@ export class PlacementSystem {
     const placedPos = this.targetPos.clone();
     const rotY = this.rotationY;
     const itemKey = this.itemKey;
+
+    if (!this.game.interiorOpen && !this.game.island.isPlayerWalkable(placedPos)) {
+      this.game.hud.feedback('이 위치에는 가구를 놓을 수 없어요');
+      return;
+    }
 
     // Deduct furniture inventory
     const inventory = this.game.hud.data.furnitureInventory ?? {};
@@ -73,44 +90,75 @@ export class PlacementSystem {
     this.game.hud.setData();
 
     // Spawn permanent furniture entity
-    this.spawnPermanentFurniture(itemKey, placedPos, rotY);
+    this.spawnPermanentFurniture(itemKey, placedPos, rotY, this.game.interiorOpen||'island');
 
     this.ghostGroup.removeFromParent();
     this.ghostGroup = null;
     this.active = false;
     this.itemKey = null;
+    this.controls.classList.add('hidden');
 
     this.game.audio.play('craft_complete');
     this.game.player.playAction('bounce');
     this.game.hud.feedback(`Placed ${this.recipe?.name ?? 'Furniture'}!`);
   }
 
-  spawnPermanentFurniture(itemKey, pos, rotY) {
+  rotatePlacement() {
+    if(!this.active)return;
+    this.rotationY-=Math.PI/4;
+    if(this.ghostGroup)this.ghostGroup.rotation.y=this.rotationY;
+  }
+
+  nudgePlacement(x,z) {
+    if(!this.active)return;
+    this.targetPos.x+=x*.5;this.targetPos.z+=z*.5;
+    this.ghostGroup?.position.copy(this.targetPos);
+  }
+
+  spawnPermanentFurniture(itemKey, pos, rotY, area='island') {
     const meshGroup = this.createFurnitureMesh(itemKey, false);
     meshGroup.position.copy(pos);
     meshGroup.rotation.y = rotY;
     this.game.scene.add(meshGroup);
-    // Furniture is decorative/interactable; preserve freely walkable aisles.
+    const radii={wooden_chair:.65,bamboo_stool:.58,bamboo_table:1.25,bamboo_lamp:.42,bamboo_screen:1.35,bamboo_bed:1.75,bamboo_sofa:1.65};
+    const obstacle=this.game.collision.add(meshGroup.position,radii[itemKey]??.7);
 
     // Add seating interaction if it's a chair/bed/sofa/stool
     if (['wooden_chair', 'bamboo_stool', 'bamboo_bed', 'bamboo_sofa'].includes(itemKey)) {
-      const seatLabel = itemKey.includes('bed') ? 'Rest on Bed 🛏️' : 'Sit on Chair 🪑';
-      this.game.interactions.add({
+      const seatLabel=itemKey.includes('bed')?'침대에 앉기':itemKey.includes('sofa')?'소파에 앉기':itemKey.includes('stool')?'스툴에 앉기':'의자에 앉기';
+      const interaction={
         position: pos.clone(),
         active: true,
         priority: 4,
         label: () => this.game.player.action === 'sit' ? null : seatLabel,
         interact: (player) => {
-          player.group.position.set(pos.x, 0, pos.z);
+          if(this.occupiedSeat&&this.occupiedSeat!==obstacle)this.occupiedSeat.active=true;
+          obstacle.active=false;this.occupiedSeat=obstacle;
+          const localOffset=itemKey==='bamboo_sofa'?new THREE.Vector3(player.group.position.x<pos.x?-.7:.7,0,.05):new THREE.Vector3(0,0,.04);
+          localOffset.applyAxisAngle(new THREE.Vector3(0,1,0),rotY);
+          player.velocity.set(0,0,0);player.group.position.copy(pos).add(localOffset);player.group.position.y=0;player.group.rotation.y=rotY;
           player.playAction('sit');
-          this.game.hud.feedback('✦ Resting on your placed furniture.');
+          this.game.hud.feedback(`${seatLabel} · 이동하면 일어나요`);
           return true;
         }
-      });
+      };
+      this.game.interactions.add(interaction);
+      this.placed.push({group:meshGroup,interaction,obstacle,area});
+    } else {
+      this.placed.push({group:meshGroup,interaction:null,obstacle,area});
     }
+    this.syncVisibility();
+    return meshGroup;
+  }
+
+  syncVisibility() {
+    const current=this.game.interiorOpen||'island';
+    this.placed.forEach(item=>{const visible=item.area===current;item.group.visible=visible;if(item.interaction)item.interaction.active=visible;if(item.obstacle!==this.occupiedSeat)item.obstacle.active=visible;});
   }
 
   update(dt, input) {
+    if(this.occupiedSeat&&this.game.player.action!=='sit'){this.occupiedSeat.active=true;this.occupiedSeat=null;}
+    this.syncVisibility();
     if (!this.active || !this.ghostGroup) return;
 
     const moveStep = dt * 3.5;
@@ -120,7 +168,7 @@ export class PlacementSystem {
     if (input.down('d') || input.down('right')) this.targetPos.x += moveStep;
 
     if (input.pressed('q')) this.rotationY += Math.PI / 4;
-    if (input.pressed('e')) this.rotationY -= Math.PI / 4;
+    if (input.pressed('e')) this.rotatePlacement();
 
     if (input.pressed('enter')) {
       this.confirmPlacement();

@@ -12,7 +12,7 @@ export class Player {
     this.moving = false;
     this.tool = 'hands';
     this.radius = PLAYER.radius;
-    this.bounds = { minX: -52, maxX: 52, minZ: -52, maxZ: 52 };
+    this.bounds = { minX: -74, maxX: 74, minZ: -74, maxZ: 74 };
     this.motionTime = 0;
     this.action = null;
     this.actionTime = 0;

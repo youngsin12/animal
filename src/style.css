@@ -20,13 +20,33 @@
 .crafting-panel{position:fixed;z-index:20;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));background:rgba(255,252,240,.96);border:2px solid #52b788;border-radius:24px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3);backdrop-filter:blur(12px)}
 .crafting-panel header{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:2px dashed #b7e4c7;color:#1b4332;font:800 18px Nunito}
 .crafting-panel header kbd{background:#2d6a4f;color:#fff;padding:4px 10px;border-radius:8px;font:12px 'DM Mono'}
-.panel-close{border:0;border-radius:9px;padding:5px 8px;background:#eaf4ec;color:#315b54;font:800 13px Nunito;cursor:pointer}.panel-close:hover{background:#d3ead9}.panel-close kbd{margin-left:3px;padding:2px 5px!important;background:#315b54!important;font-size:9px!important}
-.crafting-recipes{display:grid;gap:12px;margin-top:16px}
-.recipe-card{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:14px;padding:14px 16px;background:#ffffffbb;border:1px solid #d8f3dc;border-radius:16px;transition:transform .15s,box-shadow .15s}
-.recipe-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(45,106,79,.15);border-color:#52b788}
-.recipe-icon{font-size:32px;text-align:center}
-.recipe-info b{display:block;font-size:15px;color:#1b4332;margin-bottom:2px}
-.recipe-info p{margin:0 0 4px;font-size:12px;color:#40916c}
+.craft-close-btn{background:0 0;border:none;font:20px Nunito;font-weight:900;color:#95d5b2;cursor:pointer}
+.crafting-recipes{display:flex;flex-direction:column;gap:12px;margin-top:16px;max-height:400px;overflow-y:auto}
+.recipe-card{display:flex;align-items:center;gap:16px;background:#fff;padding:12px 16px;border-radius:16px;border:2px solid #d8f3dc;transition:.2s}
+.recipe-card:hover{border-color:#52b788;transform:translateX(4px)}
+.recipe-icon{font-size:32px;background:#e9f5e9;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:16px}
+.recipe-info{flex:1;display:flex;flex-direction:column;gap:4px}
+.recipe-info b{color:#1b4332;font-size:16px}
+.recipe-info p{color:#40916c;font-size:13px;line-height:1.4}
+.recipe-cost{font-size:13px;font-weight:700;color:#2d6a4f;background:#d8f3dc;padding:4px 8px;border-radius:6px;display:inline-block;width:max-content}
+.craft-btn{background:#52b788;color:#fff;border:none;padding:8px 16px;border-radius:12px;font:700 14px Nunito;cursor:pointer;transition:.2s}
+.craft-btn:hover:not(:disabled){background:#40916c;transform:translateY(-2px)}
+.craft-btn:disabled{background:#e9ecef;color:#adb5bd;cursor:not-allowed}
+
+/* Dialogue Box */
+.dialogue { position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 720px); background: #fffcf2; border: 4px solid #d3a778; border-radius: 32px; padding: 24px; box-shadow: 0 16px 48px rgba(35, 45, 60, 0.3); display: flex; gap: 24px; pointer-events: auto; transition: opacity 0.3s, transform 0.3s; z-index: 50; }
+.dialogue.hidden { opacity: 0; transform: translate(-50%, 24px); pointer-events: none; }
+.portrait { width: 96px; height: 96px; border-radius: 50%; background: linear-gradient(145deg, #a8dec2, #f4d887); flex-shrink: 0; box-shadow: inset 0 -4px 12px rgba(0,0,0,0.1); border: 4px solid #fff; }
+.dialogue > div:last-child { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; }
+.dialogue small { color: #d3a778; font-weight: 900; font-size: 14px; letter-spacing: 0.1em; display: block; margin-bottom: 8px; }
+.dialogue p { font-size: 22px; color: #405555; line-height: 1.5; font-weight: 700; margin-bottom: 16px; }
+.dialogue-actions { display: flex; gap: 12px; align-items: center; align-self: flex-end; }
+.dialogue button { background: #6db196; color: white; border: none; padding: 12px 24px; border-radius: 16px; font-weight: 800; font-size: 15px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 0 #528c75; align-self: flex-end; }
+.dialogue button:hover { transform: translateY(2px); box-shadow: 0 2px 0 #528c75; background: #7cc3a7; }
+.gift-btn { background: #f2a77b !important; box-shadow: 0 4px 0 #c77b4d !important; display: flex; align-items: center; gap: 8px; }
+.gift-btn:hover { background: #f7b58c !important; box-shadow: 0 2px 0 #c77b4d !important; }
+.gift-btn:disabled { background: #dcd6c5 !important; box-shadow: 0 4px 0 #b3ac9b !important; color: #888; cursor: not-allowed; transform: none !important; }
+.gift-btn.hidden { display: none; }
 .recipe-cost{font:800 11px 'DM Mono';color:#d97724;background:#fff3b0;padding:3px 8px;border-radius:6px}
 .craft-btn{padding:10px 16px;border:0;border-radius:12px;background:#2d6a4f;color:#fff;font:800 13px Nunito;cursor:pointer;transition:transform .12s,background .12s;box-shadow:0 4px 12px rgba(45,106,79,.3)}
 .craft-btn:hover{background:#1b4332;transform:scale(1.04)}
@@ -39,3 +59,6 @@
 .time-toggle-btn:hover,.weather-toggle-btn:hover{transform:translateY(-2px);background:rgba(243,198,101,0.9);color:#284e4b}
 @media(max-width:620px){.time-hud{left:160px;top:16px}.time-toggle-btn,.weather-toggle-btn{padding:4px 8px;font-size:10px}}
 
+.mini-map{position:fixed;top:91px;left:184px;width:174px;padding:7px;border:1px solid #f8fae6aa;border-radius:14px;background:#fffbeddd;box-shadow:0 4px 14px #285b5a33;backdrop-filter:blur(5px);z-index:8}.mini-map header{display:flex;justify-content:space-between;align-items:center;padding:0 3px 5px;color:#456b62;font:800 9px 'DM Mono';letter-spacing:.08em}.mini-map header small{display:flex;align-items:center;gap:4px;font-size:8px}.mini-map header i{width:7px;height:7px;border-radius:2px;background:#ef6f61}.mini-map canvas{width:160px;height:160px;border-radius:9px;background:#75cbd8}
+@media(max-width:620px){.mini-map{left:auto;right:12px;top:72px;width:124px}.mini-map canvas{width:110px;height:110px}}
+.placement-controls{position:fixed;z-index:30;left:50%;bottom:155px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:9px 11px;border:2px solid #9ee6ba;border-radius:15px;background:#fffdf0f2;box-shadow:0 8px 28px #173f3f55;color:#315b54}.placement-controls b{font-size:12px}.placement-controls span{font:10px 'DM Mono';color:#6b8878}.placement-controls button{border:0;border-radius:9px;padding:7px 10px;background:#315b54;color:#fff;font:800 11px Nunito;cursor:pointer}.placement-controls [data-place-confirm]{background:#3f9c68}.placement-controls [data-place-cancel]{background:#c66e5c}@media(max-width:620px){.placement-controls{bottom:112px;max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}.placement-controls span{display:none}}

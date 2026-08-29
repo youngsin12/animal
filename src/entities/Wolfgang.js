@@ -139,7 +139,7 @@ export class Wolfgang {
   }
 
   label() {
-    return `Talk to Wolfgang (로보)`;
+    return this.cooldown > 0 ? null : `Talk to Wolfgang (로보)`;
   }
 
   interact(player, game) {
@@ -220,6 +220,7 @@ export class Wolfgang {
   }
 
   update(dt, game) {
+    if (this.cooldown > 0) this.cooldown -= dt;
     if (game.dialogue.active) {
       this.state = 'TALK';
       this.animate(dt);
@@ -229,12 +230,13 @@ export class Wolfgang {
     if (this.state === 'TALK') {
       this.state = 'IDLE';
       this.wait = 1.5;
+      this.cooldown = 3.0;
     }
 
     this.wait -= dt;
     if (this.wait <= 0) {
       if (this.state === 'IDLE') {
-        if (Math.random() < .4) {
+        if (Math.random() < .28) {
           const randActions = ['smug_pose', 'wave', 'sit'];
           this.playAction(randActions[Math.floor(Math.random() * randActions.length)], 4.0);
         } else {
@@ -250,7 +252,7 @@ export class Wolfgang {
         }
       } else {
         this.state = 'IDLE';
-        this.wait = 2 + Math.random() * 4;
+        this.wait = 4 + Math.random() * 5;
       }
     }
 
@@ -261,7 +263,7 @@ export class Wolfgang {
         this.wait = 2 + Math.random() * 4;
       } else {
         d.normalize();
-        const next = this.position.clone().addScaledVector(d, dt * .8);
+        const next = this.position.clone().addScaledVector(d, dt * .62);
         if (game.island && !game.island.isNpcSafe(next)) { this.state = 'IDLE'; this.wait = 2; this.animate(dt); return; }
         this.position.copy(next);
         this.group.rotation.y = THREE.MathUtils.lerp(this.group.rotation.y, Math.atan2(d.x, d.z), dt * 6);

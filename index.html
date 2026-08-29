@@ -17,6 +17,7 @@
       <header class="island-mark"><span class="mark-leaf">✦</span><div><b>WILLOWWAKE</b><small>COZY ISLAND LIFE</small></div></header>
       <div id="time-hud" class="time-hud"><button id="time-toggle-btn" class="time-toggle-btn" title="Click or press T to toggle time"><span id="time-text">09:00 AM ☀️</span></button><button id="weather-toggle-btn" class="weather-toggle-btn" title="Click or press Y to toggle weather"><span id="weather-text">Clear ☀️</span></button></div>
       <section class="inventory"><div><i>♢</i><span>WOOD</span><b id="wood-count">00</b></div><div><i>●</i><span>FRUIT</span><b id="fruit-count">00</b></div><div><i>⌁</i><span>FISH</span><b id="fish-count">00</b></div><div><i>🎋</i><span>BAMBOO</span><b id="bamboo-count">00</b></div></section>
+      <aside id="mini-map" class="mini-map" aria-label="현재 위치 미니맵"><header><span>ISLAND MAP</span><small><i></i> YOU</small></header><canvas id="mini-map-canvas" width="160" height="160"></canvas></aside>
       <div id="prompt" class="prompt hidden"><kbd>E</kbd><span>Interact</span></div>
       <div id="feedback" class="feedback"></div>
       <div id="food-buff" class="food-buff hidden"></div>
@@ -59,7 +60,7 @@
           </div>
         </div>
       </section>
-      <section id="dialogue" class="dialogue hidden"><div id="portrait" class="portrait"></div><div><small id="speaker">MORU</small><p id="dialogue-text"></p><button id="next-dialogue">계속 <kbd>E</kbd></button></div></section>
+      <section id="dialogue" class="dialogue hidden"><div id="portrait" class="portrait"></div><div><small id="speaker">MORU</small><p id="dialogue-text"></p><div class="dialogue-actions"><button id="gift-btn" class="gift-btn hidden" title="선물하기">🎁 선물하기</button><button id="next-dialogue">계속 <kbd>E</kbd></button></div></div></section>
       <div id="debug" class="debug hidden"></div>
     </div>
     <script type="module" src="/src/main.js"></script>

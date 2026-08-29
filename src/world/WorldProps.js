@@ -26,7 +26,16 @@ export function addLivingProps(scene, game){
       });
     }
   }
-  for(const [x,z] of [[-3,-16],[3,-17],[-4,15],[17,27],[-18,28]]){if(isArrivalSquare(x,z))continue;const l=new THREE.Group();l.position.set(x,0,z);l.add(add(l,new THREE.CylinderGeometry(.12,.15,2.6,7),0x76513f,0,1.3,0));l.add(add(l,new THREE.SphereGeometry(.32,8,6),0xffd981,0,2.55,0));scene.add(l)}
+  for(const [x,z] of [[-3,-16],[3,-17],[-4,15],[17,27],[-18,28]]){
+    if(isArrivalSquare(x,z))continue;
+    const l=new THREE.Group();l.position.set(x,0,z);
+    l.add(add(l,new THREE.CylinderGeometry(.12,.15,2.6,7),0x76513f,0,1.3,0));
+    const bulb=add(l,new THREE.SphereGeometry(.32,8,6),0xffd981,0,2.55,0);
+    bulb.material.emissive.setHex(0xffb83e);bulb.material.emissiveIntensity=0;
+    bulb.name='streetLampBulb';
+    const light=new THREE.PointLight(0xffc766,0,13,1.7);light.position.set(0,2.45,0);light.name='streetLampLight';
+    l.add(light);scene.add(l);
+  }
   for(const [x,z] of [[-4,-19],[4,10],[16,30],[-17,33]]){if(isArrivalSquare(x,z))continue;const box=add(scene,new THREE.BoxGeometry(.75,.8,.6),0x79b99d,x,.45,z);box.rotation.y=Math.random()*.4;}
   for(let i=0;i<38;i++){const x=-42+Math.random()*84,z=-42+Math.random()*84;if(Math.abs(x+12)<5||isArrivalSquare(x,z))continue;const c=[0xf08e80,0xf0cf67,0x82b4d9,0xd899bd][i%4];add(scene,new THREE.SphereGeometry(.12,7,5),c,x,.25,z);add(scene,new THREE.ConeGeometry(.08,.55,4),0x5c9b61,x,.1,z)}
   for(const [x,z,s] of [[-22,18,1],[-20,15,.8],[25,8,1.1],[20,6,.8],[-29,-9,1]])add(scene,new THREE.DodecahedronGeometry(.75,0),0x5b9f65,x,.6,z,s);

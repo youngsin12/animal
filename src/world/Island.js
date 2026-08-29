@@ -20,7 +20,7 @@ function createPandaHouse(x, z) {
   const lanternBody = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .55, 12), material(0xee3b3b));
   const lanternCap = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .08, 12), material(0x1a1a1a)); lanternCap.position.y = .3;
   const lanternBottom = lanternCap.clone(); lanternBottom.position.y = -.3;
-  const lanternLight = new THREE.PointLight(0xff6b35, 1.8, 4); lanternLight.position.y = 0;
+  const lanternLight = new THREE.PointLight(0xff6b35, 0, 6); lanternLight.position.y = 0; lanternLight.name = 'streetLampLight';
   lantern.add(lanternBody, lanternCap, lanternBottom, lanternLight); g.add(lantern);
   const winFrame = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .08, 16), beamMat); winFrame.rotation.x = Math.PI / 2; winFrame.position.set(-1.3, 2.3, 2.12);
   const winGlass = new THREE.Mesh(new THREE.CircleGeometry(.38, 16), material(0x3d405b)); winGlass.position.set(-1.3, 2.3, 2.17); g.add(winFrame, winGlass);
@@ -38,9 +38,9 @@ export class Island {
   constructor(scene,game){this.scene=scene;this.game=game;this.water=new Water();this.trees=[];this.bamboos=[];this.create();}
   create(){
     const ocean=this.water.add(this.scene,new THREE.PlaneGeometry(220,220),new THREE.Vector3(0,-.2,0));ocean.rotation.x=-Math.PI/2;
-    const island=new THREE.Mesh(new THREE.CylinderGeometry(56,60,1.8,64),material(COLORS.grass));island.position.y=-1;island.receiveShadow=true;this.scene.add(island);
-    const beach=new THREE.Mesh(new THREE.RingGeometry(53,59,64),material(COLORS.sand));beach.rotation.x=-Math.PI/2;beach.position.y=-.05;this.scene.add(beach);
-    this.water.add(this.scene,new THREE.BoxGeometry(9,.12,105),new THREE.Vector3(-12,.04,0));this.water.add(this.scene,new THREE.CylinderGeometry(7,8,.13,18),new THREE.Vector3(22,.05,20));
+    const island=new THREE.Mesh(new THREE.CylinderGeometry(78,82,1.8,72),material(COLORS.grass));island.position.y=-1;island.receiveShadow=true;this.scene.add(island);
+    const beach=new THREE.Mesh(new THREE.RingGeometry(75,81,72),material(COLORS.sand));beach.rotation.x=-Math.PI/2;beach.position.y=-.05;this.scene.add(beach);
+    this.water.add(this.scene,new THREE.BoxGeometry(9,.12,145),new THREE.Vector3(-12,.04,0));this.water.add(this.scene,new THREE.CylinderGeometry(7,8,.13,18),new THREE.Vector3(22,.05,20));
     const square=new THREE.Mesh(new THREE.CylinderGeometry(10,10,.15,32),material(0xe9c579));square.position.set(2,.04,12);this.scene.add(square);
     this.livingProps=addLivingProps(this.scene,this.game);
     for(const [x,z,c,isHome,ownerName,label] of [
@@ -135,9 +135,44 @@ export class Island {
     };
     this.game.interactions.add(this.workbenchInteraction);
 
+    // Outdoor Cooking Station prop
+    const cookingGroup = new THREE.Group();
+    cookingGroup.position.set(14, 0, 3);
+    // Firepit ring
+    for(let i = 0; i < 8; i++) {
+      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), material(0x7a838a));
+      stone.position.set(Math.cos(i * Math.PI / 4) * 0.6, 0.1, Math.sin(i * Math.PI / 4) * 0.6);
+      stone.castShadow = true;
+      cookingGroup.add(stone);
+    }
+    // Cooking Pot
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 0.35, 12), material(0x2a3b45));
+    pot.position.set(0, 0.25, 0);
+    // Fire
+    const fire = new THREE.PointLight(0xff6b35, 0.8, 4);
+    fire.position.set(0, 0.4, 0);
+    const logs = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.8, 6), material(0x4a2a18));
+    logs.rotation.x = Math.PI / 2;
+    logs.rotation.y = Math.PI / 4;
+    logs.position.set(0, 0.05, 0);
+    cookingGroup.add(pot, fire, logs);
+    this.scene.add(cookingGroup);
+
+    this.cookingInteraction = {
+      position: new THREE.Vector3(14, 0, 3),
+      active: true,
+      priority: 5,
+      label: () => this.game.interiorOpen ? null : '[E] Cook Food 🍲',
+      interact: () => {
+        this.game.cooking.open();
+        return true;
+      }
+    };
+    this.game.interactions.add(this.cookingInteraction);
+
     let treeIndex=0;const treeAt=(x,z,fruit=false)=>{const id=`${fruit?'fruit':'tree'}-${treeIndex++}`;const t=new Tree(new THREE.Vector3(x,0,z),{id,fruit,state:this.game.hud.data.treeStates?.[id],onStateChange:(key,state)=>this.game.hud.setTreeState(key,state),onDropWood:()=>this.game.hud.add('wood'),onDropFruit:()=>this.game.hud.add('fruit')});this.scene.add(t.group);this.trees.push(t);this.game.interactions.add(t);this.game.collision.add(t.position,t.radius,{passThrough:true});};
 
-    [[-41,42],[-36,31],[-45,22],[-30,49],[-23,43],[-42,-5],[-33,-14],[35,-15],[44,-7],[37,-28],[28,-37],[44,-38],[14,45],[-32,18],[-28,5],[-35,-25],[-24,-39],[18,35],[25,44],[40,12],[31,-33],[12,-42],[45,34]].forEach(p=>treeAt(...p));[[-1,35],[8,37],[14,31],[5,27],[-20,25],[17,37],[28,31],[34,5],[16,-5],[38,20]].forEach(p=>treeAt(...p,true));
+    [[-41,42],[-36,31],[-45,22],[-30,49],[-23,43],[-42,-5],[-33,-14],[35,-15],[44,-7],[37,-28],[28,-37],[44,-38],[14,45],[-32,18],[-28,5],[-35,-25],[-24,-39],[18,35],[25,44],[40,12],[31,-33],[12,-42],[45,34],[-64,34],[-58,55],[-40,65],[-4,66],[19,63],[48,56],[65,32],[64,-8],[57,-42],[34,-62],[-2,-67],[-34,-61],[-60,-38],[-68,-4]].forEach(p=>treeAt(...p));[[-1,35],[8,37],[14,31],[5,27],[-20,25],[17,37],[28,31],[34,5],[16,-5],[38,20],[-15,40],[-38,15],[22,42],[40,-20],[-25,-10],[30,15],[-10,18],[42,28],[-52,48],[5,61],[55,42],[59,-25],[19,-61],[-48,-49],[-63,13]].forEach(p=>treeAt(...p,true));
     // Random rocks used to be allowed to appear at the exact start point.
     // Reserve a generous clear circle around the arrival square.
     let rocksPlaced=0;
@@ -150,21 +185,33 @@ export class Island {
       this.game.collision.add(rock.position,.6,{passThrough:true,jumpable:true,jumpClearance:.55});
       rocksPlaced++;
     }
-    this.riverZone={position:new THREE.Vector3(-7,0,0),active:true,priority:3,label:()=>this.game.player.tool==='rod'?(this.game.fishing.canCast('river')?'Cast fishing rod':'Face water to cast'):null,interact:()=>this.game.fishing.cast('river')};this.pondZone={position:new THREE.Vector3(22,0,20),active:true,priority:3,label:()=>this.game.player.tool==='rod'?(this.game.fishing.canCast('pond')?'Cast fishing rod':'Face water to cast'):null,interact:()=>this.game.fishing.cast('pond')};this.coastZone={position:new THREE.Vector3(5,0,-51),active:true,priority:3,label:()=>this.game.player.tool==='rod'?(this.game.fishing.canCast('ocean')?'Cast coastal line':'Face water to cast'):null,interact:()=>this.game.fishing.cast('ocean')};this.game.interactions.add(this.riverZone);this.game.interactions.add(this.pondZone);this.game.interactions.add(this.coastZone);
+    this.fishingZones=[];
+    const addFishingZone=(zone,x,z)=>{
+      const position=new THREE.Vector3(x,0,z),marker=new THREE.Group();marker.position.copy(position);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.58,20),new THREE.MeshBasicMaterial({color:0x65d5e8,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.035;
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.72,8),material(0xe9d19b));post.position.set(.62,.36,0);
+      const fishSign=new THREE.Mesh(new THREE.SphereGeometry(.13,10,7),material(0x4aa6bd));fishSign.scale.set(1.5,.7,.45);fishSign.position.set(.62,.78,0);
+      marker.add(ring,post,fishSign);this.scene.add(marker);
+      const target={position,active:true,priority:3,label:()=>this.game.player.tool==='rod'?(this.game.fishing.canCast(zone)?'낚시하기 🎣':'낚시 중...'):null,interact:()=>this.game.fishing.cast(zone)};
+      this.fishingZones.push(target);this.game.interactions.add(target);
+    };
+    [[-6.8,-18],[-6.8,0],[-17.2,20],[-17.2,36]].forEach(([x,z])=>addFishingZone('river',x,z));
+    [[22,11.7],[30.3,20],[22,28.3],[13.7,20]].forEach(([x,z])=>addFishingZone('pond',x,z));
+    [[-45,-66],[0,-73],[45,-66]].forEach(([x,z])=>addFishingZone('ocean',x,z));
     this.bridgeZ=8;const bridge=new THREE.Group();bridge.position.set(-12,.18,this.bridgeZ);for(let x=-4.2;x<=4.2;x+=.85){const plank=new THREE.Mesh(new THREE.BoxGeometry(.7,.22,3.25),material(0x9a704c));plank.position.x=x;plank.castShadow=true;bridge.add(plank);}for(const z of [-1.35,1.35]){const rail=new THREE.Mesh(new THREE.BoxGeometry(9.2,.12,.12),material(0x75533c));rail.position.set(0,.72,z);bridge.add(rail);}this.scene.add(bridge);
     this.picnicRoot=new THREE.Group();this.picnicRoot.position.set(6,0,17);const blanket=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,.06,24),material(0xf2a77b));blanket.position.y=.08;const basket=new THREE.Mesh(new THREE.CylinderGeometry(.32,.25,.36,10),material(0x9b6b45));basket.position.set(0,.26,0);const sign=new THREE.Mesh(new THREE.BoxGeometry(.6,.55,.08),material(0xffefd2));sign.position.set(-1.25,.65,0);this.picnicRoot.add(blanket,basket,sign);this.picnicRoot.visible=false;this.scene.add(this.picnicRoot);
     this.picnic={position:this.picnicRoot.position,active:true,priority:2,label:()=>this.game.player.tool==='hands'?(this.game.hud.data.picnicComplete?'Rest at the shared picnic':'Prepare shared picnic  W2 F1 F1'):null,interact:(player)=>{if(this.game.hud.data.picnicComplete){player.playAction('sit');this.game.hud.feedback('A quiet moment together.');return true;}if(!this.game.hud.spend({wood:2,fruit:1,fish:1})){this.game.hud.feedback('NEED: WOOD 2  FRUIT 1  FISH 1');return true;}this.game.hud.data.picnicComplete=true;this.game.hud.setData();this.completePicnic();player.playAction('wave');this.game.hud.feedback('SHARED PICNIC READY!');return true;}};this.game.interactions.add(this.picnic);
   }
   completePicnic(){this.picnicRoot.visible=true;}
   isRiver(position,padding=0){return position.x>-16.5-padding&&position.x<-7.5+padding;}
-  isPlayerWalkable(position){if(!this.isRiver(position))return true;return Math.abs(position.z-this.bridgeZ)<1.45;}
+  isPlayerWalkable(position){if(Math.hypot(position.x,position.z)>74)return false;if(Math.hypot(position.x-22,position.z-20)<7.7)return false;if(!this.isRiver(position))return true;return Math.abs(position.z-this.bridgeZ)<1.45;}
   // Shared navigation guard for all wandering NPCs.  Several NPC classes use
   // this method when selecting their next destination; keeping it here avoids
   // an uncaught missing-method error that previously stopped the whole frame
   // loop as soon as an NPC tried to wander.
   isNpcSafe(position){
     if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return false;
-    if(Math.hypot(position.x,position.z)>51)return false;
+    if(Math.hypot(position.x,position.z)>73)return false;
     // NPCs do not cross the river or walk through the pond; the player still
     // has the bridge route supplied by isPlayerWalkable.
     if(this.isRiver(position,.35))return false;

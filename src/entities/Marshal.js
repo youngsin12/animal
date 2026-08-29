@@ -218,7 +218,7 @@ export class Miro {
   }
 
   label() {
-    return `Talk to ${this.name}`;
+    return this.cooldown > 0 ? null : `Talk to ${this.name}`;
   }
 
   interact(player, game) {
@@ -358,6 +358,7 @@ export class Miro {
   }
 
   update(dt, game) {
+    if (this.cooldown > 0) this.cooldown -= dt;
     if (game.dialogue.active) {
       this.state = 'TALK';
       this.animate(dt);
@@ -367,13 +368,14 @@ export class Miro {
     if (this.state === 'TALK') {
       this.state = 'IDLE';
       this.wait = 1.5;
+      this.cooldown = 3.0;
     }
 
     this.wait -= dt;
     if (this.wait <= 0) {
       if (this.state === 'IDLE') {
         // Randomly choose to wander or perform a cool action!
-        if (Math.random() < .5) {
+        if (Math.random() < .62) {
           const randActions = ['sing', 'smug_pose', 'coffee', 'think', 'wave'];
           this.playAction(randActions[Math.floor(Math.random() * randActions.length)], 4.0);
           this.state = 'ACTION';
@@ -391,7 +393,7 @@ export class Miro {
         }
       } else {
         this.state = 'IDLE';
-        this.wait = 2 + Math.random() * 4;
+        this.wait = 1 + Math.random() * 2.5;
       }
     }
 
@@ -402,7 +404,7 @@ export class Miro {
         this.wait = 2 + Math.random() * 4;
       } else {
         d.normalize();
-        const next=this.position.clone().addScaledVector(d,dt*.75);
+        const next=this.position.clone().addScaledVector(d,dt*.95);
         if(!game.island.isNpcSafe(next)){this.state='IDLE';this.wait=2;this.animate(dt);return;}
         this.position.copy(next);
         this.group.rotation.y = THREE.MathUtils.lerp(this.group.rotation.y, Math.atan2(d.x, d.z), dt * 6);

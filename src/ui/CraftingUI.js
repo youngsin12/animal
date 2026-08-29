@@ -8,11 +8,11 @@ export class CraftingUI {
     this.isCrafting = false;
 
     this.recipes = {
-      wooden_chair: { name: 'Wooden Chair', cost: { wood: 4 } },
-      bamboo_stool: { name: 'Bamboo Stool', cost: { bamboo: 3 } },
-      bamboo_table: { name: 'Bamboo Table', cost: { bamboo: 5 } },
+      wooden_chair: { name: 'Wooden Chair', cost: { wood: 2, bamboo: 1 } },
+      bamboo_stool: { name: 'Bamboo Stool', cost: { wood: 1, bamboo: 2 } },
+      bamboo_table: { name: 'Bamboo Table', cost: { wood: 2, bamboo: 3 } },
       bamboo_lamp: { name: 'Bamboo Lamp', cost: { bamboo: 3, wood: 2 } },
-      bamboo_screen: { name: 'Bamboo Screen', cost: { bamboo: 6 } },
+      bamboo_screen: { name: 'Bamboo Screen', cost: { wood: 1, bamboo: 4 } },
       bamboo_bed: { name: 'Bamboo Bed', cost: { bamboo: 3, wood: 2 } },
       bamboo_sofa: { name: 'Bamboo Sofa', cost: { bamboo: 2, wood: 1 } }
     };
@@ -106,7 +106,8 @@ export class CraftingUI {
     if (!recipe) return;
 
     if (!this.game.hud.canSpend(recipe.cost)) {
-      this.game.hud.feedback('❌ Not enough materials!');
+      const missing=Object.entries(recipe.cost).filter(([key,amount])=>(this.game.hud.data[key]??0)<amount).map(([key,amount])=>`${key.toUpperCase()} ${amount-(this.game.hud.data[key]??0)}`).join(' · ');
+      this.game.hud.feedback(`부족한 재료: ${missing}`);
       return;
     }
 

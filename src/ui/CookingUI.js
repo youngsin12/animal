@@ -1,4 +1,4 @@
-import { COOKING_RECIPES } from '../data/cookingRecipes.js';
+import { COOKING_RECIPES, FOOD_DATA } from '../data/cookingRecipes.js';
 import { FISH_DATA } from '../data/fishData.js';
 
 export class CookingUI {
@@ -42,17 +42,22 @@ export class CookingUI {
     if (!this.list) return;
     this.list.innerHTML = COOKING_RECIPES.map(recipe => {
       const ok = this.canCook(recipe);
-      const needs = recipe.ingredients.map(i => {
-        const name = i.type === 'any_fish' ? 'Any Fish' : i.type === 'fruit' ? 'Fruit' : i.type === 'bamboo' ? 'Bamboo' : `${i.type.replace('_', ' ')}`;
-        return `${name} x${i.amount}`;
-      }).join(' · ');
+      const reqs = recipe.ingredients.map(i => {
+        const count = this.game.hud.data[i.type] ?? 0;
+        const color = count >= i.amount ? '#8cc681' : '#e66b6b';
+        return `<span style="color:${color}">${i.type} ${count}/${i.amount}</span>`;
+      }).join(' ');
+
+      const sprite = FOOD_DATA[recipe.result.item]?.sprite;
+      const bgStyle = sprite ? `background: url(/textures/food_sprites.jpg) ${sprite.x}% ${sprite.y}% / 300% 300%; width: 48px; height: 48px; display: inline-block; border-radius: 8px; margin-right: 12px;` : `font-size: 2em;`;
+      const iconHtml = sprite ? `<div style="${bgStyle}"></div>` : `<div class="cook-icon">🍲</div>`;
 
       return `
-        <article class="cook-card">
-          <div>
-            <b>${recipe.name}</b>
-            <small>${needs}</small>
-            <em>${recipe.effect.name} · ${recipe.effect.description}</em>
+        <article class="cook-card" style="display:flex; align-items:center;">
+          ${iconHtml}
+          <div class="cook-info">
+            <h4>${recipe.name}</h4>
+            <p>${recipe.effect.name} · ${reqs}</p>
           </div>
           <button data-cook="${recipe.id}" ${ok ? '' : 'disabled'}>
             ${ok ? 'COOK' : 'NEED MORE'}
